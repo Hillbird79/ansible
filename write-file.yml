@@ -1,0 +1,13 @@
+---
+- name: Write a simple file
+  hosts: rocky9-01
+  connection: local
+  gather_facts: false
+  tasks: 
+    - name: Write file test.txt to temp directoy
+      ansible.builtin.lineinfile:
+        path: /tmp/test.txt
+        line: just a quick and simple test
+        create: true
+      
+  

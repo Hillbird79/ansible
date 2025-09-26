@@ -1,0 +1,8 @@
+---
+- name: Testing idempotence
+  hosts: rocky9-01
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: User shell to echo hello to hello.txt
+      ansible.builtin.shell: echo hello > /tmp/hello.txt
