@@ -3,4 +3,5 @@ rocky9-01 ansible_host=172.21.73.100
 
 [rocky9:vars]
 ansible_user=hillbird79
-ansible_become_pass=_SteveVai46
+ansible_become_pass=test1
+
