@@ -1,0 +1,12 @@
+---
+- name: A simple playbook to add users to a Rocky host
+  hosts: rock9-01
+  connection: local
+  gather_facts: false
+  vars: 
+  tasks:
+    - name: Add users to the Rocky host
+      ansible.builtin.user:
+        name: test1
+        state: present
+      become: true

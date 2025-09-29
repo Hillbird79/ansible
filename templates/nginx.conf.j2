@@ -1,0 +1,57 @@
+# Define the user and group that the Nginx worker processes will run as
+user  nginx;
+
+# Set the number of worker processes (auto uses the number of available CPU cores)
+worker_processes  auto;
+
+# Specify the error log file and log level
+error_log  /var/log/nginx/error.log warn;
+
+# Specify the file that will store the Nginx process ID
+pid        /var/run/nginx.pid;
+
+events {
+    # Set the maximum number of simultaneous connections that can be opened by a worker process
+    worker_connections  1024;
+}
+
+http {
+    # Include the file that defines MIME types
+    include       /etc/nginx/mime.types;
+
+    # Set the default MIME type for files
+    default_type  application/octet-stream;
+
+    # Define a custom log format called 'main'
+    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" "$http_x_forwarded_for"';
+
+    # Specify the access log file and use the 'main' log format
+    access_log  /var/log/nginx/access.log  main;
+
+    # Enable sendfile for efficient file transfers
+    sendfile        on;
+
+    # Set the timeout for keep-alive connections with the client
+    keepalive_timeout  65;
+
+    server {
+        # Listen on port 80 for incoming HTTP connections
+        listen       80;
+
+        # Set the server name (underscore means default server)
+        server_name  _;
+
+        # Set the root directory for serving files, using the 'web_path' variable
+        root {{ web_path }};
+
+        # Set the default index file
+        index index.html;
+
+        location / {
+            # Try to serve the file requested, or return a 404 if not found
+            try_files $uri $uri/ =404;
+        }
+    }
+}

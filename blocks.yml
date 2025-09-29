@@ -1,0 +1,39 @@
+---
+- name: Add nginx webserver to a Rocky host
+  hosts: rocky9-01
+  connection: local
+  # gather_facts: false
+  become: true
+  vars:
+
+  tasks:
+    - name: Block for Rocky hosts
+      when: "'Rocky' in ansible_facts['distribution']"
+      block:
+        - name: Install nginx webserver
+          ansible.builtin.yum:
+            name: nginx
+            state: present
+
+        - name: Start and enable nginx service
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+    
+    - name: Block for Ubuntu hosts
+      when: "'Ubuntu' in ansible_facts['distribution']"
+      block:
+        - name: Install nginx webserver
+          ansible.builtin.yum:
+            name: nginx
+            state: present
+
+        - name: Block for Ubunitu hosts
+          when: "'Ubuntu' in ansible_facts['distribution']"
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+
+            

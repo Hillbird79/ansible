@@ -1,0 +1,122 @@
+---
+- name: Configure nginx webserver on hosts
+  hosts: all
+  connection: local
+  become: true
+  vars:
+    web_path: /home/webserver
+    nginx_user: nginx
+    nginx_group: nginx
+
+  tasks:
+
+    # --------------------------
+    # RedHat / Rocky Linux hosts
+    # --------------------------
+    - name: "Rocky/RedHat: Install nginx and setup user/group"
+      block:
+        - name: "Install nginx webserver"
+          ansible.builtin.yum:
+            name: nginx
+            state: present
+
+        - name: "Ensure nginx group exists"
+          ansible.builtin.group:
+            name: "{{ nginx_group }}"
+            system: yes
+
+        - name: "Ensure nginx user exists"
+          ansible.builtin.user:
+            name: "{{ nginx_user }}"
+            system: yes
+            shell: /sbin/nologin
+            create_home: no
+
+        - name: "Start nginx (normal RedHat with systemd)"
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+          when: "'microsoft' not in ansible_facts['kernel'] | lower"
+
+        - name: Stop Apache if running (conflict with nginx)
+          ansible.builtin.service:
+           name: httpd
+           state: stopped
+           enabled: false
+          ignore_errors: true
+
+        - name: "Start nginx (systemd or WSL2)"
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+          when: "'microsoft' not in ansible_facts['kernel'] | lower or ansible_service_mgr == 'systemd'"
+
+    # --------------------------
+    # Debian / Ubuntu hosts
+    # --------------------------
+    - name: "Debian/Ubuntu: Install nginx and setup user/group"
+      block:
+        - name: "Install nginx webserver"
+          ansible.builtin.apt:
+            name: nginx
+            state: present
+            update_cache: yes
+
+        - name: "Ensure nginx group exists"
+          ansible.builtin.group:
+            name: "{{ nginx_group }}"
+            system: yes
+
+        - name: "Ensure nginx user exists"
+          ansible.builtin.user:
+            name: "{{ nginx_user }}"
+            system: yes
+            shell: /sbin/nologin
+            create_home: no
+
+        - name: "Start and enable nginx service"
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    # --------------------------
+    # Common tasks for all hosts
+    # --------------------------
+    - name: "Create web directory"
+      ansible.builtin.file:
+        path: "{{ web_path }}"
+        state: directory
+        owner: "{{ nginx_user }}"
+        group: "{{ nginx_group }}"
+        mode: '0755'
+
+    - name: "Deploy index.html"
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ web_path }}/index.html"
+        owner: "{{ nginx_user }}"
+        group: "{{ nginx_group }}"
+        mode: '0644'
+
+    - name: "Deploy nginx.conf"
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: "{{ nginx_user }}"
+        group: "{{ nginx_group }}"
+        mode: '0644'
+      register: nginx_config
+
+    - name: "Restart nginx if config changed"
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+      when: 
+        - nginx_config.changed
+        - "'microsoft' not in ansible_facts['kernel'] | lower"
+
+
